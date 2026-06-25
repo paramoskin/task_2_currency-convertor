@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертер валют — Школа №37</title>
+    <style>
+        /* Обнуление базовых стилей */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* Темно-серебристый фон с глубоким анимированным градиентом */
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e1b4b, #2e1065, #0f172a);
+            background-size: 400% 400%;
+            animation: gradientBg 12s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #f1f5f9;
+        }
+
+        @keyframes gradientBg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Основной контейнер с эффектом Glassmorphism */
+        .converter-card {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+            padding: 35px 30px;
+            width: 100%;
+            max-width: 460px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 
+                        0 0 40px rgba(139, 92, 246, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Декоративное свечение на заднем плане */
+        .converter-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        h2 {
+            font-size: 1.75rem;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ffffff;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Группировка элементов: Поля ввода */
+        .input-group {
+            background: rgba(15, 23, 42, 0.4);
+            padding: 16px;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: border-color 0.3s;
+        }
+
+        .input-group:focus-within {
+            border-color: rgba(168, 85, 247, 0.4);
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1.15rem;
+            outline: none;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: #a855f7;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.2);
+        }
+
+        /* Опции выпадающего списка */
+        select option {
+            background-color: #1e1b4b;
+            color: #ffffff;
+            padding: 12px;
+        }
+
+        select {
+            cursor: pointer;
+            flex: 1.2;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px;
+            padding-right: 35px;
+        }
+
+        input[type="number"] {
+            flex: 2;
+            font-weight: 500;
+        }
+
+        /* Кнопка реверса */
+        .swap-container {
+            display: flex;
+            justify-content: center;
+            margin: -6px 0 6px 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .swap-btn {
+            background: #2e1065;
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            color: #c084fc;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            font-size: 1.2rem;
+        }
+
+        .swap-btn:hover {
+            background: #a855f7;
+            color: #fff;
+            transform: rotate(180deg);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+        }
+
+        /* Кнопка отправки в историю */
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #a855f7, #7c3aed);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            margin-top: 15px;
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
+            letter-spacing: 0.5px;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(124, 58, 237, 0.5);
+            background: linear-gradient(135deg, #b55fe6, #8b5cf6);
+        }
+
+        .convert-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Группировка элементов: Блок истории */
+        .history-section {
+            margin-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 22px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .history-header h3 {
+            font-size: 1.05rem;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: none;
+            color: #f87171;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: color 0.2s;
+            font-weight: 500;
+        }
+
+        .clear-btn:hover {
+            color: #ef4444;
+            text-decoration: none;
+            opacity: 0.9;
+        }
+
+        .history-list {
+            list-style: none;
+            max-height: 160px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Тонкий скроллбар */
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+        .history-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .history-item {
+            background: rgba(15, 23, 42, 0.25);
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid #a855f7;
+            border-top: 1px solid rgba(255,255,255,0.02);
+            animation: fadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .history-time {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="converter-card">
+        <h2>Конвертер валют</h2>
+
+        <div class="input-group">
+            <label>У меня есть</label>
+            <div class="row">
+                <input type="number" id="fromAmount" value="100" min="0" placeholder="Сумма">
+                <select id="fromCurrency">
+                    <option value="RUB">RUB</option>
+                    <option value="USD" selected>USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="CNY">CNY</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="swap-container">
+            <button class="swap-btn" id="swapBtn" title="Поменять валюты местами">⇄</button>
+        </div>
+
+        <div class="input-group">
+            <label>Хочу получить</label>
+            <div class="row">
+                <input type="number" id="toAmount" readonly placeholder="Результат">
+                <select id="toCurrency">
+                    <option value="RUB" selected>RUB</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="CNY">CNY</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="convert-btn" id="convertBtn">Сохранить в историю</button>
+
+        <div class="history-section">
+            <div class="history-header">
+                <h3>История операций</h3>
+                <button class="clear-btn" id="clearHistory">Очистить</button>
+            </div>
+            <ul class="history-list" id="historyList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const exchangeRates = {
+            RUB: 1,
+            USD: 0.011,
+            EUR: 0.010,
+            CNY: 0.078
+        };
+
+        const fromAmountInput = document.getElementById('fromAmount');
+        const toAmountInput = document.getElementById('toAmount');
+        const fromCurrencySelect = document.getElementById('fromCurrency');
+        const toCurrencySelect = document.getElementById('toCurrency');
+        const convertBtn = document.getElementById('convertBtn');
+        const swapBtn = document.getElementById('swapBtn');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistory');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            performConversion(false);
+        });
+
+        function performConversion(shouldSave = true) {
+            const amount = parseFloat(fromAmountInput.value);
+            if (isNaN(amount) || amount <= 0) {
+                toAmountInput.value = '';
+                return;
+            }
+
+            const fromCur = fromCurrencySelect.value;
+            const toCur = toCurrencySelect.value;
+
+            const amountInRub = amount / exchangeRates[fromCur];
+            const result = amountInRub * exchangeRates[toCur];
+            
+            toAmountInput.value = result.toFixed(2);
+
+            if (shouldSave) {
+                const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const logText = `${amount} ${fromCur} → ${result.toFixed(2)} ${toCur}`;
+                saveToHistory(logText, timestamp);
+            }
+        }
+
+        function swapCurrencies() {
+            const tempVal = fromCurrencySelect.value;
+            fromCurrencySelect.value = toCurrencySelect.value;
+            toCurrencySelect.value = tempVal;
+            performConversion(false);
+        }
+
+        function saveToHistory(text, time) {
+            const history = JSON.parse(localStorage.getItem('currency_history')) || [];
+            history.unshift({ text, time });
+            localStorage.setItem('currency_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function loadHistory() {
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            const history = JSON.parse(localStorage.getItem('currency_history')) || [];
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<li class="history-item" style="border:none; justify-content:center; color:#64748b; font-size:0.85rem;">История пуста</li>';
+                return;
+            }
+
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                li.innerHTML = `
+                    <span>${item.text}</span>
+                    <span class="history-time">${item.time}</span>
+                `;
+                historyList.appendChild(li);
+            });
+        }
+
+        convertBtn.addEventListener('click', () => performConversion(true));
+        swapBtn.addEventListener('click', swapCurrencies);
+        
+        clearHistoryBtn.addEventListener('click', () => {
+            localStorage.removeItem('currency_history');
+            renderHistory();
+        });
+
+        fromCurrencySelect.addEventListener('change', () => performConversion(false));
+        toCurrencySelect.addEventListener('change', () => performConversion(false));
+        fromAmountInput.addEventListener('input', () => performConversion(false));
+    </script>
+</body>
+</html>
